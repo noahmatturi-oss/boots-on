@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Boots On football, owner beta (Version 3.4)</title>
+<title>Boots On football, owner (Version 3.4)</title>
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="Boots On football: a free first-person football game for PC and phones. Play with friends using a code.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow:wght@500;700&display=swap">
 <style>
@@ -15,8 +15,7 @@ button{font:700 16px Barlow,system-ui,sans-serif;color:inherit;cursor:pointer;mi
 button:hover{background:#ffffff66}
 button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script src="../voice.js" async></script></head><body><div id="bclosed" hidden style="position:fixed;inset:0;z-index:999;background:#ffd21f;color:#10201a;display:grid;place-content:center;gap:14px;padding:24px;font-family:Barlow,system-ui,sans-serif"><h1 style="margin:0;font-size:clamp(34px,8vw,64px);line-height:1">The beta is closed</h1><p style="margin:0;font-size:20px;max-width:34em">This version is finished, so testing is over. The beta opens again when the next version is ready to test.</p><p style="margin:0"><a style="display:inline-block;background:#10301c;color:#ffd21f;padding:14px 22px;font-weight:700;font-size:20px;text-decoration:none" href="../">Play the full game</a></p></div><style>#bclosed[hidden]{display:none!important}</style>
-<script>/* the beta only works while a version is being tested */(()=>{const box=document.getElementById('bclosed'),busy=()=>{const h=document.getElementById('hud');return h&&!h.hidden};let shut=false,fresh='';const B='4195fea9';const look=()=>fetch('../beta/status.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.open===false||j.version!=='3.4'))shut=true;if(j&&j.open&&j.build&&j.build!==B)fresh=j.build}).catch(()=>{}),online=()=>{const m=document.getElementById('mp'),c=document.getElementById('car');return!!(m&&!m.hidden||c&&!c.hidden)},show=()=>{if(!shut&&fresh&&!busy()&&!online()){let t='';try{t=sessionStorage.getItem('bbuild')}catch(e){}if(t!==fresh){try{sessionStorage.setItem('bbuild',fresh)}catch(e){}location.replace(location.pathname+'?b='+fresh+location.hash);return}}if(shut&&!busy()&&!online()){box.hidden=false;if(document.pointerLockElement)document.exitPointerLock()}};look().then(show);setInterval(()=>look().then(show),60000);setInterval(show,3000)})()</script>
+</style><script src="../voice.js" async></script></head><body>
 <canvas id="view"></canvas>
 
 <style>
@@ -149,7 +148,7 @@ dt{font-weight:700}dd{margin:0}
 #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#stats b{display:block;font:900 40px/1 "Big Shoulders Display",Impact,sans-serif}
 </style>
 <main id="menu">
-  <div><h1 id="title">Boots On</h1><p id="ver">Beta (Version 3.4)</p></div>
+  <div><h1 id="title">Boots On</h1><p id="ver">Owner (Version 3.4)</p></div>
   <p id="lead">First-person football with full match rules. Play five-a-side or 11 v 11, three career modes and online.</p>
   <div id="stats" hidden></div>
   <div class="go" id="go"><button id="play" disabled>Loading</button><button id="practice" disabled>Shooting practice</button><button id="tutbtn">Tutorial: learn to play</button><button id="lgbtn">Log in to save</button><button id="qbtn">Quests</button><button id="ulbtn">Update log</button><button id="carp" disabled>Player career</button><button id="carm" disabled>Manager career</button><button id="refc" disabled>Referee career</button><button id="varc" disabled>VAR career</button><button id="comc" disabled>Commentary career</button><button id="phys" disabled>Physio career</button><button id="mpbtn" disabled>Multiplayer</button><p id="mpnote">Play with friends: press Multiplayer.</p><button id="frbtn" disabled>Friends</button><button id="sharebtn" disabled>Share</button><button id="galbtn" disabled>Gallery</button><button id="shopbtn" disabled>Shop</button><button id="ideabtn" disabled>Suggestions</button></div>
@@ -254,7 +253,7 @@ dt{font-weight:700}dd{margin:0}
 /* Boots On football, web version: online play straight between players' devices, by code.
    A small free service (PeerJS) only introduces the devices to each other. After that the match goes directly between them. */
 (()=>{
-const CFG=window.__peercfg||{},LOBBY='bootsbeta-lobby-1',GID=c=>'bootsbeta-game-'+c.replace(/[^a-z0-9]/g,''),CAP=9000,now=()=>performance.now();
+const CFG=window.__peercfg||{},LOBBY='bootson-lobby-1',GID=c=>'bootson-game-'+c.replace(/[^a-z0-9]/g,''),CAP=9000,now=()=>performance.now();
 const me='p'+Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 let base=null,pres={},snap=[],dirtyG=false,dirtyL=false,up=false,off=false;const hs=[],cs=[],seen=new Map(); // seen: person -> {lobby, game, at}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -266,8 +265,8 @@ const mine=k=>{if(k==='game')return pres.m?{m:pres.m}:{};const{m,...r}=pres;retu
    over normal secure web traffic. They are locked with a key made from the game code, so the relay only sees scrambled data. */
 const BROKERS=CFG.brokers||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],SUB=window.crypto&&crypto.subtle,TE=new TextEncoder(),TD=new TextDecoder(),FORCE=CFG.relay||/[?&]relay=1/.test(location.search);
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
-const lock=async code=>{if(!SUB){let h=7;for(const c of code)h=(h*31+c.charCodeAt(0))>>>0;return{t:'bootsbeta/x'+h.toString(36),e:async d=>TE.encode(JSON.stringify(d)),d:async b=>JSON.parse(TD.decode(b))}}
-  const dg=async x=>new Uint8Array(await SUB.digest('SHA-256',TE.encode(x))),k=await SUB.importKey('raw',await dg('boots-on key '+code),'AES-GCM',false,['encrypt','decrypt']),t='bootsbeta/'+[...(await dg('boots-on topic '+code)).slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const lock=async code=>{if(!SUB){let h=7;for(const c of code)h=(h*31+c.charCodeAt(0))>>>0;return{t:'bootson/x'+h.toString(36),e:async d=>TE.encode(JSON.stringify(d)),d:async b=>JSON.parse(TD.decode(b))}}
+  const dg=async x=>new Uint8Array(await SUB.digest('SHA-256',TE.encode(x))),k=await SUB.importKey('raw',await dg('boots-on key '+code),'AES-GCM',false,['encrypt','decrypt']),t='bootson/'+[...(await dg('boots-on topic '+code)).slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');
   return{t,e:async d=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},k,TE.encode(JSON.stringify(d)))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o},d:async b=>JSON.parse(TD.decode(await SUB.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}};
 // a very small MQTT client: connect, listen to a topic, send to a topic
 class Mq{constructor(url){this.born=now();this.rx=0;this.url=url;this.subs=new Map();this.on=false;this.buf=new Uint8Array(0);this.id=1;this.go()}
@@ -329,7 +328,7 @@ const room={peers:()=>snap.length?snap:(upd(),snap),connected:()=>up&&!off,
 const state=v=>{if(up!==v){up=v;for(const h of cs)h(v)}};
 let starting=null,tries=0,solo=false;
 function begin(){return starting||(starting=new Promise(done=>{let t=setTimeout(()=>{if(!up){starting=null;done(null)}},20000);const can=!!(window.Peer&&window.RTCPeerConnection),alone=()=>{if(up)return;mq(0);mq(1);const k=setInterval(()=>{if(up)return clearInterval(k);if(mqs.some(m=>m.on)){clearInterval(k);clearTimeout(t);solo=true;state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)}},200)};setTimeout(alone,can?4500:0);if(!can)return;
-  const make=()=>{const p=base=new Peer('bootsbeta-'+me+(tries++?'-'+tries:''),CFG);p.on('open',()=>{solo=false;clearTimeout(t);state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)});p.on('disconnected',()=>{setTimeout(()=>{if(base===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},1500)});p.on('close',()=>{if(base===p)setTimeout(make,2000)});
+  const make=()=>{const p=base=new Peer('bootson-'+me+(tries++?'-'+tries:''),CFG);p.on('open',()=>{solo=false;clearTimeout(t);state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)});p.on('disconnected',()=>{setTimeout(()=>{if(base===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},1500)});p.on('close',()=>{if(base===p)setTimeout(make,2000)});
     p.on('error',e=>{if(e.type==='peer-unavailable'){const id=String(e.message).split(' ').pop();for(const h of[lobby,game])if(h&&h.id===id&&h.conn&&!h.open)h.missing()}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)&&p.destroyed&&base===p)setTimeout(make,3000)})};make()}))}
 setInterval(()=>{sort();if(dirtyG){dirtyG=false;game&&game.push()}},33);
 setInterval(()=>{if(dirtyL){dirtyL=false;lobby&&lobby.push()}game&&game.relay();lobby&&lobby.relay()},330);
@@ -365,7 +364,7 @@ const set={diff:'Normal',len:3,sens:1,vol:.6,cel:'siu',num:9,bootc:'#ffffff',boo
 const mob=()=>set.play==='mobile';
 try{Object.assign(set,JSON.parse(localStorage.getItem('bootsowner')||'{}'))}catch(e){}
 if(!DIFFS[set.diff])set.diff='Normal';
-const VER=5298238; // raise with every update, so players on different versions are told
+const VER=304; // raise with every update, so players on different versions are told
 set.num=clamp(Math.round(+set.num)||9,1,99);set.team=set.team===1?1:0;
 const save=()=>{try{localStorage.setItem('bootsowner',JSON.stringify(set))}catch(e){}};
 
@@ -1479,8 +1478,8 @@ Object.assign(sfx,{
 });
 
 /* ================= Friends, invites and sharing ================= */
-const SITE=new URL('../beta/',location.href).href;
-const WEB='https://noahmatturi-oss.github.io/boots-on/beta/';
+const SITE=new URL('../',location.href).href;
+const WEB='https://noahmatturi-oss.github.io/boots-on/';
 $('mpurl').textContent=WEB.replace('https://','').replace(/\/$/,'');$('mpurl').href=$('mpgo').href=WEB;
 $('mpcopy').onclick=()=>{const b=$('mpcopy'),d=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy link',2500)};(async()=>navigator.clipboard.writeText(WEB))().then(()=>d('Copied')).catch(()=>{const g=getSelection();g.removeAllRanges();const q=document.createRange();q.selectNodeContents($('mpurl'));g.addRange(q);d('Press copy now')})};
 if(!/^[a-z]{7}$/.test(set.pid||'')){set.pid=Array.from({length:7},()=>'abcdefghjkmnpqrstuvwxyz'[Math.floor(rnd(23))]).join('');save()}
