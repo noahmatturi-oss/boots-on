@@ -63,7 +63,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offs
 #tshove{right:250px;bottom:30px;width:56px;height:56px}#pad #thead,#pad #tcross,#pad #tbike{width:62px;height:62px;font-size:13.5px;font-weight:700}#thead{right:108px;bottom:176px}#tcross{right:180px;bottom:174px}#tbike{right:108px;bottom:246px}#pad.gk #thead,#pad.gk #tcross,#pad.gk #tbike{display:none}#pad .now{background:var(--y);color:var(--ink)}#pad #tpause{left:14px;top:14px;border-radius:0;min-height:44px;width:70px}
 .mobile #radar{bottom:auto;top:12px;left:98px;right:auto;width:72px;height:110px}
 #celeb{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto;padding:0 12px}
-#celpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#celeb button{background:#10301ce0;border-color:#fffdf2}#celeb button[aria-pressed=true]{background:var(--y);color:var(--ink)}
+#celpick[hidden]{display:none!important}body:has(#celeb:not([hidden]) #celpick[hidden]) #com{bottom:84px}#celpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#celeb button{background:#10301ce0;border-color:#fffdf2}#celeb button[aria-pressed=true]{background:var(--y);color:var(--ink)}
 .mobile #celeb span{display:none}
 body:has(#celeb:not([hidden])) #pad,body:has(#celeb:not([hidden])) #radar{display:none}
 @media(max-width:700px){#board{font-size:14px}#board>*{padding:4px 9px}#board .num{font-size:22px}}
@@ -691,7 +691,7 @@ function celebrate(team){const s=ball.last;let p=s&&s.t===team&&(!s.k||human(s))
 function showCel(){const{p,mine}=G.cel;if(!G.bot){body(true);inp.charge=-1;focus.copy(p.p);$('celeb').hidden=!!G.net&&!mine;$('celpick').hidden=!mine;$('celskip').hidden=!!G.net;markCel()}burst(p.p)}
 const focus=V();
 function markCel(){for(const b of $('celpick').children)b.setAttribute('aria-pressed',b.dataset.c===set.cel)}
-function pickCel(i){if(!G.cel||!G.cel.mine)return;if(CELS[i][0]==='bros'){if(set.cel!=='bros')set.cel0=set.cel;set.cel='bros'}else{set.cel=CELS[i][0];set.cel0=''}save();G.cel.type=set.cel;G.cel.t=.7;G.cel.said=false;G.wait=Math.max(G.wait,3.2);markCel()}
+function pickCel(i){if(!G.cel||!G.cel.mine)return;if(CELS[i][0]==='bros'){if(set.cel!=='bros')set.cel0=set.cel;set.cel='bros'}else{set.cel=CELS[i][0];set.cel0=''}save();G.cel.type=set.cel;G.cel.t=.7;G.cel.said=false;G.wait=Math.max(G.wait,3.2);markCel();$('celpick').hidden=true}
 const celBack=()=>{if(set.cel==='bros'){set.cel=set.cel0&&set.cel0!=='bros'?set.cel0:'slide';save()}};function endCel(){celBack();G.cel=null;$('celeb').hidden=true;if(!G.bot)body(false)}
 function celStep(dt){const c=G.cel,p=c.p;c.t+=dt;
   for(const q of P){if(!active(q))continue;q.slide=0;q.kick=9;if(q.p.y>0)q.p.y=Math.max(0,q.p.y-6*dt);q.vy=0;
