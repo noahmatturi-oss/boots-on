@@ -142,7 +142,7 @@ dt{font-weight:700}dd{margin:0}
 #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#stats b{display:block;font:900 40px/1 "Big Shoulders Display",Impact,sans-serif}
 </style>
 <main id="menu">
-  <div><h1 id="title">Boots On</h1><p id="ver">Version 3.1.1</p></div>
+  <div><h1 id="title">Boots On</h1><p id="ver">Version 3.1.2</p></div>
   <p id="lead">First-person football with full match rules. Play five-a-side or 11 v 11, three career modes and online.</p>
   <div id="stats" hidden></div>
   <div class="go" id="go"><button id="play" disabled>Loading</button><button id="practice" disabled>Shooting practice</button><button id="carp" disabled>Player career</button><button id="carm" disabled>Manager career</button><button id="refc" disabled>Referee career</button><button id="mpbtn" disabled>Multiplayer</button><p id="mpnote">Play with friends: press Multiplayer.</p><button id="frbtn" disabled>Friends</button><button id="sharebtn" disabled>Share</button><button id="galbtn" disabled>Gallery</button><button id="shopbtn" disabled>Shop</button><button id="ideabtn" disabled>Suggestions</button></div>
@@ -268,16 +268,16 @@ class Mq{constructor(url){this.url=url;this.subs=new Map();this.on=false;this.bu
   pub(k,b){const t=TE.encode(k),o=new Uint8Array(2+t.length+b.length);o[1]=t.length;o.set(t,2);o.set(b,2+t.length);this.raw(48,o)}}
 const mqs=[],mq=i=>mqs[i]||(mqs[i]=new Mq(BROKERS[i]));
 // one person's line through the relay. It looks the same to the rest of the code as a direct link
-class Line{constructor(out,done){this.vc=true;this.out=out;this.done=done;this.h={};this.open=false;this.q=new Map();this.at=0}
+class Line{constructor(out,done,gap=55){this.gap=gap;this.vc=true;this.out=out;this.done=done;this.h={};this.open=false;this.q=new Map();this.at=0}
   on(e,f){this.h[e]=f}emit(e,d){this.h[e]&&this.h[e](d)}
-  send(d){if(typeof d.bye==='string')this.q.set('bye'+d.bye,d);else this.q.set(d.r||d.f,d);if(!this.t)this.t=setTimeout(()=>this.flush(),Math.max(0,55-(now()-this.at)))}
+  send(d){if(typeof d.bye==='string')this.q.set('bye'+d.bye,d);else this.q.set(d.r||d.f,d);if(!this.t)this.t=setTimeout(()=>this.flush(),Math.max(0,this.gap-(now()-this.at)))}
   flush(){this.t=null;this.at=now();const m=[...this.q.values()];this.q.clear();if(m.length&&!this.shut)this.out({m})}
   take(d){if(Array.isArray(d.m))for(const x of d.m.slice(0,30))this.emit('data',x)}
   close(){if(this.shut)return;this.shut=true;this.open=false;clearTimeout(this.t);this.out({x:1});this.done&&this.done();this.emit('close')}}
-class RelayHost{constructor(hub){this.hub=hub;this.lines=new Map();lock(hub.id).then(L=>{if(this.end)return;this.L=L;BROKERS.forEach((_,i)=>mq(i).sub(L.t+'/h',async b=>{if(this.end||off)return;let d;try{d=await L.d(b)}catch(e){return}if(!d||typeof d.c!=='string'||!/^[a-z0-9]{12}$/.test(d.c))return;const id=d.c+i;let l=this.lines.get(id);if(d.x){l&&l.close();return}if(!l){if(this.lines.size>40)return;l=new Line(async o=>mq(i).pub(L.t+'/'+d.c,await L.e(o)),()=>this.lines.delete(id));l.open=true;this.lines.set(id,l);hub.kid(l)}if(d.hi)mq(i).pub(L.t+'/'+d.c,await L.e({ok:1}));l.take(d)}))})}
+class RelayHost{constructor(hub){this.hub=hub;this.lines=new Map();lock(hub.id).then(L=>{if(this.end)return;this.L=L;BROKERS.forEach((_,i)=>mq(i).sub(L.t+'/h',async b=>{if(this.end||off)return;let d;try{d=await L.d(b)}catch(e){return}if(!d||typeof d.c!=='string'||!/^[a-z0-9]{12}$/.test(d.c))return;const id=d.c+i;let l=this.lines.get(id);if(d.x){l&&l.close();return}if(!l){if(this.lines.size>40)return;l=new Line(async o=>mq(i).pub(L.t+'/'+d.c,await L.e(o)),()=>this.lines.delete(id),i?115:55);l.open=true;this.lines.set(id,l);hub.kid(l)}if(d.hi)mq(i).pub(L.t+'/'+d.c,await L.e({ok:1}));l.take(d)}))})}
   close(){this.end=true;for(const l of[...this.lines.values()])l.close();if(this.L)BROKERS.forEach((_,i)=>mq(i).unsub(this.L.t+'/h'))}}
-let turn=0;
-function relayDial(hub){const i=turn++%BROKERS.length,c=rid(12);let L=null,tm=null;const l=new Line(async o=>{if(L)mq(i).pub(L.t+'/h',await L.e({c,...o}))},()=>{clearInterval(tm);if(L)mq(i).unsub(L.t+'/'+c)});
+// the first relay is quick. The second only lets 10 messages a second through, so it is just a spare
+function relayDial(hub){const i=(hub.rt=(hub.rt??-1)+1)%BROKERS.length,c=rid(12);let L=null,tm=null;const l=new Line(async o=>{if(L)mq(i).pub(L.t+'/h',await L.e({c,...o}))},()=>{clearInterval(tm);if(L)mq(i).unsub(L.t+'/'+c)},i?115:55);
   lock(hub.id).then(k=>{if(l.shut)return;L=k;mq(i).sub(L.t+'/'+c,async b=>{let d;try{d=await L.d(b)}catch(e){return}if(l.shut||off)return;if(d.x)return l.close();if(!l.open){l.open=true;clearInterval(tm);l.emit('open')}l.take(d)});tm=setInterval(()=>{if(mq(i).on)l.out({hi:1})},700)});return l}
 /* one group (the lobby, or one game): one device is the middle, everybody else connects to it */
 class Hub{
