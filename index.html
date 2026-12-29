@@ -142,7 +142,7 @@ dt{font-weight:700}dd{margin:0}
 #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#stats b{display:block;font:900 40px/1 "Big Shoulders Display",Impact,sans-serif}
 </style>
 <main id="menu">
-  <div><h1 id="title">Boots On</h1><p id="ver">Version 3.2</p></div>
+  <div><h1 id="title">Boots On</h1><p id="ver">Version 3.2.1</p></div>
   <p id="lead">First-person football with full match rules. Play five-a-side or 11 v 11, three career modes and online.</p>
   <div id="stats" hidden></div>
   <div class="go" id="go"><button id="play" disabled>Loading</button><button id="practice" disabled>Shooting practice</button><button id="carp" disabled>Player career</button><button id="carm" disabled>Manager career</button><button id="refc" disabled>Referee career</button><button id="mpbtn" disabled>Multiplayer</button><p id="mpnote">Play with friends: press Multiplayer.</p><button id="frbtn" disabled>Friends</button><button id="sharebtn" disabled>Share</button><button id="galbtn" disabled>Gallery</button><button id="shopbtn" disabled>Shop</button><button id="ideabtn" disabled>Suggestions</button></div>
@@ -257,11 +257,13 @@ const lock=async code=>{if(!SUB){let h=7;for(const c of code)h=(h*31+c.charCodeA
   const dg=async x=>new Uint8Array(await SUB.digest('SHA-256',TE.encode(x))),k=await SUB.importKey('raw',await dg('boots-on key '+code),'AES-GCM',false,['encrypt','decrypt']),t='bootson/'+[...(await dg('boots-on topic '+code)).slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');
   return{t,e:async d=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},k,TE.encode(JSON.stringify(d)))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o},d:async b=>JSON.parse(TD.decode(await SUB.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}};
 // a very small MQTT client: connect, listen to a topic, send to a topic
-class Mq{constructor(url){this.url=url;this.subs=new Map();this.on=false;this.buf=new Uint8Array(0);this.id=1;this.go()}
+class Mq{constructor(url){this.born=now();this.rx=0;this.url=url;this.subs=new Map();this.on=false;this.buf=new Uint8Array(0);this.id=1;this.go()}
+  // after a phone wakes up, its old line can look alive but be dead: ask for an answer, and start again if none comes
+  kick(){const t=this.rx,w=this.w;if(!w||w.readyState>1)return;if(this.on)this.raw(192,[]);setTimeout(()=>{if(this.rx===t&&this.w===w){w.onclose=w.onmessage=null;try{w.close()}catch(e){}this.on=false;clearInterval(this.pi);this.go()}},1800)}
   go(){if(this.end)return;let w;try{w=this.w=new WebSocket(this.url,'mqtt')}catch(e){return}w.binaryType='arraybuffer';w.onopen=()=>{const c=TE.encode('bo-'+rid(14));this.raw(16,[0,4,77,81,84,84,4,2,0,60,0,c.length,...c])};w.onmessage=e=>this.eat(new Uint8Array(e.data));w.onclose=()=>{this.on=false;clearInterval(this.pi);if(!this.end)setTimeout(()=>this.go(),2500)};w.onerror=()=>{}}
   raw(h,b){const l=[];let n=b.length;do{let x=n%128;n=n>>7;l.push(n?x|128:x)}while(n);const o=new Uint8Array(1+l.length+b.length);o[0]=h;o.set(l,1);o.set(b,1+l.length);try{if(this.w.readyState===1&&this.w.bufferedAmount<90000)this.w.send(o)}catch(e){}}
-  eat(d){const a=new Uint8Array(this.buf.length+d.length);a.set(this.buf);a.set(d,this.buf.length);let i=0;for(;;){if(a.length-i<2)break;let n=0,m=1,j=i+1,ok=false;while(j<a.length&&j<i+5){n+=(a[j]&127)*m;m*=128;if(!(a[j++]&128)){ok=true;break}}if(!ok||a.length-j<n)break;const t=a[i]>>4,b=a.subarray(j,j+n);i=j+n;
-      if(t===2){if(b[1]===0){this.on=true;clearInterval(this.pi);this.pi=setInterval(()=>this.raw(192,[]),25000);for(const k of this.subs.keys())this.ask(k)}}else if(t===3){const l=b[0]*256+b[1],k=TD.decode(b.subarray(2,2+l)),f=this.subs.get(k);if(f)f(b.slice(2+l))}}this.buf=a.slice(i)}
+  eat(d){this.rx++;const a=new Uint8Array(this.buf.length+d.length);a.set(this.buf);a.set(d,this.buf.length);let i=0;for(;;){if(a.length-i<2)break;let n=0,m=1,j=i+1,ok=false;while(j<a.length&&j<i+5){n+=(a[j]&127)*m;m*=128;if(!(a[j++]&128)){ok=true;break}}if(!ok||a.length-j<n)break;const t=a[i]>>4,b=a.subarray(j,j+n);i=j+n;
+      if(t===2){if(b[1]===0){this.on=true;clearInterval(this.pi);this.pi=setInterval(()=>this.kick(),15000);for(const k of this.subs.keys())this.ask(k)}}else if(t===3){const l=b[0]*256+b[1],k=TD.decode(b.subarray(2,2+l)),f=this.subs.get(k);if(f)f(b.slice(2+l))}}this.buf=a.slice(i)}
   ask(k){const t=TE.encode(k);this.raw(130,[0,++this.id&255||1,0,t.length,...t,0])}
   sub(k,f){this.subs.set(k,f);if(this.on)this.ask(k)}
   unsub(k){this.subs.delete(k);const t=TE.encode(k);if(this.on)this.raw(162,[0,++this.id&255||1,0,t.length,...t])}
@@ -279,30 +281,31 @@ class RelayHost{constructor(hub){this.c=[];this.hub=hub;this.lines=new Map();loc
   cast(i,d){const c=this.c[i]=this.c[i]||{q:new Map(),at:0};c.q.set(typeof d.bye==='string'?'bye'+d.bye:d.r||d.f,d);if(!c.t)c.t=setTimeout(async()=>{c.t=null;c.at=now();const m=[...c.q.values()];c.q.clear();if(!this.end&&[...this.lines.values()].some(l=>l.bi===i))mq(i).pub(this.L.t+'/a',await this.L.e({m}))},Math.max(0,(i?115:55)-(now()-c.at)))}
   close(){this.end=true;for(const l of[...this.lines.values()])l.close();if(this.L)BROKERS.forEach((_,i)=>mq(i).unsub(this.L.t+'/h'))}}
 // the first relay is quick. The second only lets 10 messages a second through, so it is just a spare
-function relayDial(hub){const i=(hub.rt=(hub.rt??-1)+1)%BROKERS.length,c=rid(12);let L=null,tm=null;const l=new Line(async o=>{if(L)mq(i).pub(L.t+'/h',await L.e({c,...o}))},()=>{clearInterval(tm);if(L){mq(i).unsub(L.t+'/'+c);mq(i).unsub(L.t+'/a')}},i?115:55);
+function relayDial(hub){mq(1);const bad=!mq(0).on&&now()-mq(0).born>2500,i=bad&&mq(1).on?1:mq(1).on||!hub.rt?(hub.rt=(hub.rt??-1)+1)%BROKERS.length:0,c=rid(12);let L=null,tm=null;const l=new Line(async o=>{if(L)mq(i).pub(L.t+'/h',await L.e({c,...o}))},()=>{clearInterval(tm);if(L){mq(i).unsub(L.t+'/'+c);mq(i).unsub(L.t+'/a')}},i?115:55);
   lock(hub.id).then(k=>{if(l.shut)return;L=k;mq(i).sub(L.t+'/a',async b=>{let d;try{d=await L.d(b)}catch(e){return}if(l.open&&!l.shut&&!off)l.take(d)});mq(i).sub(L.t+'/'+c,async b=>{let d;try{d=await L.d(b)}catch(e){return}if(l.shut||off)return;if(d.x)return l.close();if(!l.open){l.open=true;clearInterval(tm);l.emit('open')}l.take(d)});tm=setInterval(()=>{if(mq(i).on)l.out({hi:1})},700)});return l}
 /* one group (the lobby, or one game): one device is the middle, everybody else connects to it */
 class Hub{
   constructor(kind,id){this.kind=kind;this.id=id;this.host=null;this.conn=null;this.kids=new Map();this.n=0;this.dead=false;this.last=now();this.ppl=new Set()}
+  get act(){return this.boss||!!this.host} // true when this device is the middle, even if the introduction server is down
   put(f,p){this.dead||(p?this.ppl.add(f):this.ppl.delete(f),setP(f,this.kind,p))}
-  claim(){if(this.host||this.dead)return;const p=this.host=new Peer(this.id,CFG);p.on('open',()=>{this.ready=true});p.on('connection',c=>this.kid(c));p.on('disconnected',()=>{if(!this.dead&&this.host===p&&!p.destroyed)setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},1500)});
+  claim(){if(this.host||this.dead)return;if(solo){if(!this.boss)this.host={destroy(){}};this.ready=true;this.retry=now()+4000;return}const p=this.host=new Peer(this.id,CFG);p.on('open',()=>{this.ready=true});p.on('connection',c=>this.kid(c));p.on('disconnected',()=>{if(!this.dead&&this.host===p&&!p.destroyed)setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},1500)});
     p.on('error',e=>{if(this.host!==p)return;if(e.type==='unavailable-id'||!this.ready){this.host=null;try{p.destroy()}catch(x){}this.retry=now()+1200+Math.random()*1500}})}
   kid(c){if(off)return c.close();let f=null;const at={n:-1};c.on('data',d=>{if(!okMsg(d))return;if(!f){if(typeof d.f!=='string'||!/^p[a-z0-9]{9}$/.test(d.f)||d.f===me)return;if(this.kids.size>(this.kind==='game'?10:50))return c.close();f=d.f;this.kids.set(f,{c,p:{},at:now()});this.all(f)}
       const k=this.kids.get(f);if(!k||k.c!==c)return;k.at=now();if(!(d.n>at.n))return;at.n=d.n;if(d.p){k.p=d.p;k.dirty=true;this.put(f,d.p)}});
     const gone=()=>{const k=f&&this.kids.get(f);if(k&&k.c===c){this.kids.delete(f);this.put(f,null);for(const q of this.kids.values())this.tx(q.c,{bye:f})}};c.on('close',gone);c.on('error',gone);this.gone=this.gone||[];}
   tx(c,d){try{const ch=c.dataChannel;if(c.open&&!(ch&&ch.bufferedAmount>60000))c.send(d)}catch(e){}}
   all(f){const k=this.kids.get(f);if(!k)return;for(const[g,q]of this.kids)if(g!==f)this.tx(k.c,{r:g,n:++this.n,p:q.p});this.tx(k.c,{f:me,n:++this.n,p:mine(this.kind)})}
-  dial(){if(this.conn||this.host||this.dead||!base||!base.open&&!this.via&&!FORCE)return;const c=this.conn=this.via||FORCE?relayDial(this):base.connect(this.id,{serialization:'json',reliable:false});if(!c){this.conn=null;return}this.last=now();let ns={};
+  dial(){if(this.conn||this.act||this.dead||!solo&&(!base||!base.open&&!this.via&&!FORCE))return;const c=this.conn=solo||this.via||FORCE?relayDial(this):base.connect(this.id,{serialization:'json',reliable:false});if(!c){this.conn=null;return}this.last=now();let ns={};
     c.on('open',()=>{this.last=now();this.open=true;this.tx(c,{f:me,n:++this.n,p:mine(this.kind)})});
     c.on('data',d=>{if(!okMsg(d)||this.conn!==c)return;this.last=now();if(typeof d.bye==='string')return this.put(d.bye,null);const f=d.r||d.f;if(typeof f!=='string'||f===me||!d.p||!(d.n>(ns[f]??-1)))return;ns[f]=d.n;this.put(f,d.p)});
     const gone=()=>{if(this.conn===c)this.lost()};c.on('close',gone);c.on('error',gone)}
   lost(){const c=this.conn;this.conn=null;if(!this.open)this.via=!this.via;this.open=false;try{c&&c.close()}catch(e){}for(const f of[...this.ppl])this.put(f,null);this.retry=now()+700+Math.random()*900}
-  missing(){this.lost();if(this.kind==='lobby'){this.via=false;this.claim()}}
-  step(){const t=now();if(this.dead||off)return;if(this.host&&(this.boss||this.ready)){if(!this.rh)this.rh=new RelayHost(this)}else if(this.rh&&!this.boss){this.rh.close();this.rh=null}
-    if(this.conn&&!this.open&&!this.conn.vc&&t-this.last>3500){const c=this.conn;this.conn=null;try{c.close()}catch(e){}this.via=true;this.dial();return}
-    if(this.host){for(const[f,k]of[...this.kids])if(t-k.at>14000){this.kids.delete(f);this.put(f,null);try{k.c.close()}catch(e){}for(const q of this.kids.values())this.tx(q.c,{bye:f})}return}if(this.conn){if(t-this.last>(this.open?9000:12000))this.lost();return}if(!this.boss&&t>(this.retry||0))this.dial();else if(this.boss&&t>(this.retry||0))this.claim()}
-  push(){const d=()=>({f:me,n:++this.n,p:mine(this.kind)});if(this.host)for(const k of this.kids.values())this.tx(k.c,d());else if(this.conn&&this.open)this.tx(this.conn,d())}
-  relay(){if(this.host)for(const[f,k]of this.kids)if(k.dirty||this.kind==='lobby'&&k.full){k.dirty=false;for(const[g,q]of this.kids)if(g!==f)this.tx(q.c,{r:f,n:++this.n,p:k.p})}}
+  missing(){if(solo)return;this.lost();if(this.kind==='lobby'){this.via=false;this.claim()}}
+  step(){const t=now();if(this.dead||off)return;if(this.boss||this.host&&this.ready){if(!this.rh)this.rh=new RelayHost(this)}else if(this.rh&&!this.boss){this.rh.close();this.rh=null}
+    if(this.conn&&!this.open&&!this.conn.vc&&t-this.last>2500){const c=this.conn;this.conn=null;try{c.close()}catch(e){}this.via=true;this.dial();return}
+    if(this.boss&&!this.host&&t>(this.retry||0))this.claim();if(this.act){for(const[f,k]of[...this.kids])if(t-k.at>14000){this.kids.delete(f);this.put(f,null);try{k.c.close()}catch(e){}for(const q of this.kids.values())this.tx(q.c,{bye:f})}return}if(this.conn){if(t-this.last>(this.open?9000:7000)){const o=this.open;this.lost();if(solo&&!o&&this.kind==='lobby')this.claim()}return}if(t>(this.retry||0))this.dial()}
+  push(){const d=()=>({f:me,n:++this.n,p:mine(this.kind)});if(this.act)for(const k of this.kids.values())this.tx(k.c,d());else if(this.conn&&this.open)this.tx(this.conn,d())}
+  relay(){if(this.act)for(const[f,k]of this.kids)if(k.dirty||this.kind==='lobby'&&k.full){k.dirty=false;for(const[g,q]of this.kids)if(g!==f)this.tx(q.c,{r:f,n:++this.n,p:k.p})}}
   end(){for(const f of[...this.ppl])this.put(f,null);this.dead=true;if(this.rh){this.rh.close();this.rh=null}try{this.conn&&this.conn.close()}catch(e){}try{this.host&&this.host.destroy()}catch(e){}this.conn=this.host=null}}
 let lobby=null,game=null,want=()=>null;
 function sort(){ // which game should we be connected to?
@@ -311,16 +314,19 @@ const room={peers:()=>snap.length?snap:(upd(),snap),connected:()=>up&&!off,
   presence:async p=>{const n={...pres};for(const k in p)p[k]===null?delete n[k]:n[k]=JSON.parse(JSON.stringify(p[k]));if(JSON.stringify(n).length>CAP)throw Error('too big');pres=n;if('m'in p)dirtyG=true;if(Object.keys(p).some(k=>k!=='m'))dirtyL=true;sort();upd()},
   onPeers:h=>{hs.push(h);queueMicrotask(upd);return()=>{const i=hs.indexOf(h);i>=0&&hs.splice(i,1)}},onConnection:h=>{cs.push(h);queueMicrotask(()=>h(room.connected()));return()=>{}}};
 const state=v=>{if(up!==v){up=v;for(const h of cs)h(v)}};
-let starting=null,tries=0;
-function begin(){return starting||(starting=new Promise(done=>{if(!window.Peer||!window.RTCPeerConnection)return done(null);let t=setTimeout(()=>{if(!up){starting=null;done(null)}},15000);
-  const make=()=>{const p=base=new Peer('bootson-'+me+(tries++?'-'+tries:''),CFG);p.on('open',()=>{clearTimeout(t);state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)});p.on('disconnected',()=>{setTimeout(()=>{if(base===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},1500)});p.on('close',()=>{if(base===p)setTimeout(make,2000)});
+let starting=null,tries=0,solo=false;
+function begin(){return starting||(starting=new Promise(done=>{let t=setTimeout(()=>{if(!up){starting=null;done(null)}},20000);const can=!!(window.Peer&&window.RTCPeerConnection),alone=()=>{if(up)return;mq(0);mq(1);const k=setInterval(()=>{if(up)return clearInterval(k);if(mqs.some(m=>m.on)){clearInterval(k);clearTimeout(t);solo=true;state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)}},200)};setTimeout(alone,can?4500:0);if(!can)return;
+  const make=()=>{const p=base=new Peer('bootson-'+me+(tries++?'-'+tries:''),CFG);p.on('open',()=>{solo=false;clearTimeout(t);state(true);if(!lobby)lobby=new Hub('lobby',LOBBY);done(room)});p.on('disconnected',()=>{setTimeout(()=>{if(base===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},1500)});p.on('close',()=>{if(base===p)setTimeout(make,2000)});
     p.on('error',e=>{if(e.type==='peer-unavailable'){const id=String(e.message).split(' ').pop();for(const h of[lobby,game])if(h&&h.id===id&&h.conn&&!h.open)h.missing()}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)&&p.destroyed&&base===p)setTimeout(make,3000)})};make()}))}
 setInterval(()=>{sort();if(dirtyG){dirtyG=false;game&&game.push()}},33);
 setInterval(()=>{if(dirtyL){dirtyL=false;lobby&&lobby.push()}game&&game.relay();lobby&&lobby.relay()},330);
 setInterval(()=>{for(const h of[lobby,game])if(h){h.step();h.push()}},1500);setInterval(()=>game&&game.step(),400);
+// back from another app, or back online: check every line at once instead of waiting for it to time out
+let hidAt=0;const wake=()=>{for(const m of mqs)m&&m.kick();for(const p of[base,lobby&&lobby.host,game&&game.host])try{p&&p.disconnect&&!p.destroyed&&p.disconnect()}catch(e){}for(const h of[lobby,game])if(h)h.retry=0};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=now();else if(hidAt&&now()-hidAt>3000){hidAt=0;wake()}});addEventListener('online',wake);
 addEventListener('pagehide',()=>{for(const h of[lobby,game])h&&h.end();try{base&&base.destroy()}catch(e){}});
 const save={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}};
-window.__webver={want:f=>{want=f},off:v=>{off=v;if(v){for(const h of[lobby,game])if(h){h.conn&&h.lost();h.retry=0;if(h.host){try{h.host.destroy()}catch(e){}h.host=null;h.ready=false}for(const[f,k]of h.kids){try{k.c.close()}catch(e){}}h.kids.clear();for(const f of[...h.ppl])h.put(f,null)}}for(const h of cs)h(room.connected())},info:()=>({relay:[lobby,game].map(h=>h&&(h.conn?!!h.conn.vc:h.rh?h.rh.lines.size:null)),lobby:lobby&&[!!lobby.host,!!lobby.open,lobby.kids.size],game:game&&[game.code,!!game.host,!!game.open,game.kids.size]})};
+window.__webver={want:f=>{want=f},wake,mqs,solo:()=>solo,off:v=>{off=v;if(v){for(const h of[lobby,game])if(h){h.conn&&h.lost();h.retry=0;if(h.host){try{h.host.destroy()}catch(e){}h.host=null;h.ready=false}for(const[f,k]of h.kids){try{k.c.close()}catch(e){}}h.kids.clear();for(const f of[...h.ppl])h.put(f,null)}}for(const h of cs)h(room.connected())},info:()=>({relay:[lobby,game].map(h=>h&&(h.conn?!!h.conn.vc:h.rh?h.rh.lines.size:null)),lobby:lobby&&[!!lobby.host,!!lobby.open,lobby.kids.size],game:game&&[game.code,!!game.host,!!game.open,game.kids.size]})};
 window.claude={use:async n=>n==='room'?begin():n==='downloads'?save:null};
 })();
 </script>
