@@ -3230,7 +3230,7 @@ function bumpFoul(c){if(G.mode!=='match'||G.ff||G.tut||client()||G.dead||G.set||
   if(!G.full){ball.owner=on;on.fall=on.stun=0;on.grace=2;return}
   if(pen)dead('pen',t,0,gz+DIR[by.t]*SPOT,1.7);else dead('free',t,x,z,1.6)}
 /* owner: take back a foul, free kick or penalty (from 3.5) */
-const NOFOUL=0,foulNow=()=>G.var&&(G.var.kind==='pen'||G.var.kind==='foul')?G.var.kind:G.set&&(G.set.type==='pen'||G.set.type==='free')?G.set.type:G.dead&&(G.dead.type==='pen'||G.dead.type==='free')?G.dead.type:'';
+const NOFOUL=1,foulNow=()=>G.var&&(G.var.kind==='pen'||G.var.kind==='foul')?G.var.kind:G.set&&(G.set.type==='pen'||G.set.type==='free')?G.set.type:G.dead&&(G.dead.type==='pen'||G.dead.type==='free')?G.dead.type:'';
 function foulOff(){const k=foulNow();if(!NOFOUL||!k||G.shoot)return'There is no foul, free kick or penalty right now.';const t=G.var?G.var.team:G.set?G.set.team??G.set.taker.t:G.dead.team,o=1-t;G.var=G.set=G.dead=null;G.freeze=0;G.wait=0;
   G.stat[o].fouls=Math.max(0,G.stat[o].fouls-1);ball.v.set(0,0,0);ball.passTo=ball.shotBy=null;ball.off=null;for(const p of P){p.fall=p.stun=0;p.sp=null}const l=P.filter(p=>p.t===o&&active(p)&&(k==='pen'?p.k:!p.k)).sort((a,b)=>D(a.p,ball.p)-D(b.p,ball.p))[0]||P[o*TS];ball.owner=l;ball.last=l;l.grace=2;ball.p.set(l.p.x,R,l.p.z);N.ep++;
   announce(k==='pen'?'No penalty':k==='free'?'No free kick':'No foul','Taken back by the owner. '+TN(o)+' have the ball',2.6);return(k==='pen'?'Penalty':k==='free'?'Free kick':'Foul')+' taken back.'}
